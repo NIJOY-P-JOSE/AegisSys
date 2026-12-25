@@ -466,7 +466,14 @@ Activate on Windows:
 .venv\Scripts\Activate.ps1
 ```
 
-Development instructions will be expanded as the project evolves.
+From the repository root, install the backend and desktop dependencies in the same environment and launch the console.
+
+```powershell
+python -m pip install -e . -r frontend/requirements.txt
+python frontend/main.py
+```
+
+Open **Security Assessment** to collect local firewall and Defender evidence. Review the results in **Findings**. For a supported finding, **Remediation Center** prepares a dry run for **Action Approval**. The **Audit Log** shows decisions, revalidation, and simulated outcomes from the local SQLite database.
 
 ---
 

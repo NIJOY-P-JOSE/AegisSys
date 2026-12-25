@@ -38,8 +38,10 @@ class DashboardPage(QWidget):
             ("Critical Risks", "0", "Critical findings identified"),
         ]
 
+        self.values = []
         for title, value, detail in cards:
             card = self.create_stat_card(title, value, detail)
+            self.values.append(card.findChild(QLabel, "statValue"))
             cards_layout.addWidget(card)
 
         layout.addLayout(cards_layout)
@@ -59,12 +61,19 @@ class DashboardPage(QWidget):
             "No assessment activity yet.\n\n"
             "Run a security assessment to see findings and results here."
         )
+        self.activity = activity_text
         activity_text.setObjectName("mutedText")
         activity_text.setWordWrap(True)
         activity_layout.addWidget(activity_text)
 
         layout.addWidget(activity_card)
         layout.addStretch()
+
+    def set_report(self, report, summary):
+        self.values[0].setText(str(int(any(e["collection_status"] == "ok" for e in report["evidence"]))))
+        self.values[1].setText(str(len(report["findings"])))
+        self.values[2].setText(str(sum(f["severity"] == "critical" for f in report["findings"])))
+        self.activity.setText(summary)
 
     @staticmethod
     def create_stat_card(title, value, detail):

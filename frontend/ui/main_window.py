@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -10,13 +11,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.sidebar import Sidebar
+from aegissys.desktop_service import DesktopService
+from ui.pages.assessment import AssessmentPages
 from ui.pages.dashboard import DashboardPage
 from ui.pages.placeholder import PlaceholderPage
+from ui.sidebar import Sidebar
 
 
 class AegisSysWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, service=None):
         super().__init__()
 
         self.setWindowTitle("AegisSys | Security Console")
@@ -25,6 +28,10 @@ class AegisSysWindow(QMainWindow):
 
         self.page_widgets = {}
 
+        if service is None:
+            directory = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+            service = DesktopService(Path(directory) / "audit.sqlite3")
+        self.assessment = AssessmentPages(service, self)
         self.setup_ui()
         self.load_theme()
         self.show_page("Dashboard")
@@ -59,6 +66,8 @@ class AegisSysWindow(QMainWindow):
         for page_name in Sidebar.PAGES:
             if page_name == "Dashboard":
                 page = DashboardPage()
+            elif page_name in self.assessment.pages:
+                page = self.assessment.pages[page_name]
             else:
                 page = PlaceholderPage(page_name)
 
@@ -73,6 +82,15 @@ class AegisSysWindow(QMainWindow):
 
         self.page_title.setText(page_name)
         self.page_stack.setCurrentWidget(page)
+        if page_name == "Audit Log":
+            self.assessment.refresh_audit()
+
+    def closeEvent(self, event):
+        if self.assessment.job is not None:
+            self.statusBar().showMessage("Waiting for the current operation to finish.")
+            event.ignore()
+        else:
+            super().closeEvent(event)
 
     def load_theme(self):
         theme_path = (
