@@ -473,7 +473,30 @@ python -m pip install -e . -r frontend/requirements.txt
 python frontend/main.py
 ```
 
-Open **Security Assessment** to collect local firewall and Defender evidence. Review the results in **Findings**. For a supported finding, **Remediation Center** prepares a dry run for **Action Approval**. The **Audit Log** shows decisions, revalidation, and simulated outcomes from the local SQLite database.
+### Live assessment and sample demo
+
+The desktop opens on **Ask Aegis**. Type a short English question such as “virus guard working?”, “how much space C drive?” or “what apps running?”. Answers name the tool used. Ask “what that mean?” for a simpler explanation. **Try an example** followed by “fix it” opens the existing human review screen for a simulation. Chat stays in the current window. The app can answer common questions with built-in tools when Ollama is unavailable.
+
+**Enable a firewall profile on this PC.** Run **Check my PC**. If a live result shows that a profile is disabled, select it and click **Review turning on this firewall**, or ask **turn on the Public firewall** for the Public profile. Inspect the profile and impact before clicking the button labeled **Turn on the … firewall on this PC**. Windows requires administrator permission. AegisSys does not elevate itself. It checks the effective setting again and records the outcome in Activity and My report. Example checks and the practice button remain simulations.
+
+**See drive space.** Ask **space left on C drive?** for a horizontal bar comparing used and free space, with sizes and percentages for each.
+
+Use Windows with Python 3.11–3.13. In **Checkup**, choose **Check my PC** to read Windows Firewall and Defender settings. **My results** opens automatically. Select an item to see what it means and what you can do. **Show technical details** reveals the source evidence.
+
+To explore the workflow with a practice result:
+
+1. Choose **Try an example**. The example has a disabled firewall profile.
+2. In **My results**, choose **Preview a possible change**. Read its scope and impact, then **Try the simulation** or **Skip this change**.
+3. Open **My report** to read the summary or save the full text report. **Activity** keeps the local history. Save the report before starting another check or closing the app.
+
+Use the theme button at the bottom of the sidebar to switch between light and dark. The app remembers your choice. **Use local AI for explanations** uses Ollama with qwen2.5:3b. Built-in explanations are available when generation is unavailable or the option is turned off.
+
+To run the automated suite from the activated environment:
+
+```powershell
+python -m pip install -e ".[dev]" -r frontend/requirements.txt
+python -m pytest -q
+```
 
 ---
 
@@ -508,20 +531,13 @@ Development will follow a feature-branch workflow.
 
 # 🗺️ Project Status
 
-| Area                | Status       |
-| ------------------- | ------------ |
-| Repository          | 🟢 Started   |
-| Architecture        | 🟡 Designing |
-| Security Assessment | ⚪ Planned    |
-| Multi-Agent System  | ⚪ Planned    |
-| Local LLM           | ⚪ Planned    |
-| RAG                 | ⚪ Planned    |
-| Explainability      | ⚪ Planned    |
-| Safety Layer        | ⚪ Planned    |
-| Remediation         | ⚪ Planned    |
-| UI                  | ⚪ Planned    |
-| Testing             | ⚪ Planned    |
-| Research Evaluation | ⚪ Planned    |
+| Prototype area | Verified scope |
+| --- | --- |
+| Desktop assessment | Read-only Windows Firewall and Defender checks with evidence-linked findings |
+| Explanation | Local reference retrieval and verified desktop generation with Ollama qwen2.5:3b. Bundled explanations cover unavailable models. |
+| Approval and remediation | Registered proposals, human review, fresh precondition checks and simulated outcomes |
+| Reporting | Current assessment preview, UTF-8 text export and persistent local audit history |
+| Demo | Labeled sample evidence with repeatable approval and rejection paths |
 
 ---
 

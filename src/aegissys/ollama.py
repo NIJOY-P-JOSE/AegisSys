@@ -31,7 +31,7 @@ class Ollama:
         finally:
             connection.close()
 
-    def explain(self, observation: str, reference: str) -> str:
+    def _require_local(self):
         info = self._post("/api/show", {"model": self.model})
         if (
             info.get("remote_model")
@@ -40,6 +40,43 @@ class Ollama:
             or not info.get("model_info")
         ):
             raise ModelUnavailable("A locally installed model is required.")
+
+    def choose_tool(self, question: str, previous: str, choices: dict[str, str]) -> str:
+        self._require_local()
+        result = self._post(
+            "/api/generate",
+            {
+                "model": self.model,
+                "stream": False,
+                "system": "Select the best matching tool for this short or imperfect English PC question. "
+                "Use explain for what/why follow-ups, clarify for ambiguous or unsupported requests. "
+                "You cannot approve an action. Return only the tool choice in JSON.",
+                "prompt": json.dumps(
+                    {"question": question, "previous_topic": previous, "tools": choices}
+                ),
+                "format": {
+                    "type": "object",
+                    "properties": {"tool": {"type": "string", "enum": list(choices)}},
+                    "required": ["tool"],
+                    "additionalProperties": False,
+                },
+                "options": {"temperature": 0, "num_predict": 50},
+            },
+        )
+        try:
+            value = json.loads(result["response"])
+            if (
+                result.get("done") is True
+                and isinstance(value, dict)
+                and value.get("tool") in choices
+            ):
+                return value["tool"]
+        except (KeyError, TypeError, ValueError):
+            pass
+        raise ModelUnavailable("Could not interpret the question.")
+
+    def explain(self, observation: str, reference: str) -> str:
+        self._require_local()
         result = self._post(
             "/api/generate",
             {

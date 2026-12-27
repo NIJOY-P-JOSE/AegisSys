@@ -1,73 +1,32 @@
+QWidget { font-family: "Segoe UI"; font-size: 15px; color: $ink; }
+QWidget#canvas, QStatusBar { background: $canvas; }
+QFrame#sidebar, QFrame#card { background: $surface; border: 1px solid $line; }
+QFrame#card, QFrame#hero { border-radius: 16px; }
+QFrame#hero { background: $wash; }
+QLabel { background: transparent; }
+QLabel#logo { font-size: 22px; font-weight: 700; color: $accent; }
+QLabel#pageTitle { font-size: 28px; font-weight: 700; }
+QLabel#heroTitle { font-size: 32px; font-weight: 700; }
+QLabel#section { font-size: 18px; font-weight: 650; }
+QLabel#body { color: $muted; }
+QLabel#eyebrow { color: $accent; font-size: 13px; font-weight: 700; }
+QPushButton { background: $surface; border: 1px solid $line; border-radius: 8px; padding: 9px 15px; font-weight: 600; }
+QPushButton:hover { background: $hover; }
+QPushButton#primary { background: $accent; color: $on_accent; border-color: $accent; }
+QPushButton#primary:hover { border-color: $ink; }
+QPushButton#nav { background: transparent; border: 1px solid transparent; text-align: left; padding: 12px; }
+QPushButton#nav:checked { background: $wash; color: $accent; }
+QPushButton#nav:hover { background: $hover; }
+QPushButton:disabled, QPushButton#primary:disabled { color: $muted; background: $canvas; border-color: $line; }
+QPushButton:focus, QCheckBox:focus, QListWidget:focus, QPlainTextEdit:focus { border: 2px solid $accent; }
+QListWidget, QPlainTextEdit { border: 1px solid $line; border-radius: 10px; background: $surface; color: $ink; padding: 10px; selection-background-color: $accent; selection-color: $on_accent; }
+QListWidget::item { padding: 9px; }
+QListWidget::item:selected { background: $wash; color: $ink; }
+QCheckBox { padding: 4px; }
 
-QMainWindow, QWidget {
-    background-color: #0B0F14;
-    color: #E6EDF3;
-    font-family: "Segoe UI";
-    font-size: 14px;
+QTextBrowser, QLineEdit {
+    background: $surface; color: $ink; border: 1px solid $line;
+    border-radius: 10px; padding: 10px; selection-background-color: $accent;
+    selection-color: $on_accent;
 }
-
-QFrame#sidebar {
-    background-color: #10161D;
-    border-right: 1px solid #27313D;
-}
-
-QLabel#logo {
-    color: #4F8CFF;
-    font-size: 25px;
-    font-weight: bold;
-}
-
-QLabel#muted {
-    color: #8492A6;
-    font-size: 10px;
-}
-
-QLabel#pageTitle {
-    font-size: 27px;
-    font-weight: bold;
-}
-
-QLabel#sectionTitle {
-    font-size: 20px;
-    font-weight: bold;
-}
-
-QPushButton#navButton {
-    background-color: transparent;
-    color: #AAB7C5;
-    border: none;
-    border-radius: 7px;
-    padding: 12px;
-    text-align: left;
-}
-
-QPushButton#navButton:hover {
-    background-color: #1C2735;
-    color: #FFFFFF;
-}
-
-QPushButton#navButton:checked {
-    background-color: #1C2D46;
-    color: #6EA5FF;
-}
-
-QFrame#statCard, QFrame#panel {
-    background-color: #151C24;
-    border: 1px solid #27313D;
-    border-radius: 10px;
-}
-
-QLabel#cardTitle {
-    color: #AAB7C5;
-    font-size: 13px;
-}
-
-QLabel#statValue {
-    color: #FFFFFF;
-    font-size: 28px;
-    font-weight: bold;
-}
-
-QLabel#mutedText {
-    color: #8492A6;
-}
+QLineEdit:focus { border: 2px solid $accent; }
