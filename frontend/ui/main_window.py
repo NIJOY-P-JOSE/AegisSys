@@ -1,107 +1,118 @@
-
 from pathlib import Path
+from string import Template
 
-from PySide6.QtCore import QStandardPaths
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QSettings, QStandardPaths
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from aegissys.desktop_service import DesktopService
 from ui.pages.assessment import AssessmentPages
-from ui.pages.dashboard import DashboardPage
-from ui.pages.placeholder import PlaceholderPage
 from ui.sidebar import Sidebar
 
 
 class AegisSysWindow(QMainWindow):
     def __init__(self, service=None):
         super().__init__()
-
-        self.setWindowTitle("AegisSys | Security Console")
-        self.resize(1280, 800)
-        self.setMinimumSize(1000, 650)
-
-        self.page_widgets = {}
-
+        self.setWindowTitle("AegisSys · PC checkup")
+        self.resize(1120, 740)
+        self.setMinimumSize(800, 610)
+        self.settings = QSettings("AegisSys", "Desktop")
         if service is None:
-            directory = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)
+            directory = QStandardPaths.writableLocation(
+                QStandardPaths.StandardLocation.AppLocalDataLocation
+            )
             service = DesktopService(Path(directory) / "audit.sqlite3")
-        self.assessment = AssessmentPages(service, self)
-        self.setup_ui()
-        self.load_theme()
-        self.show_page("Dashboard")
-
-    def setup_ui(self):
         central = QWidget()
+        central.setObjectName("canvas")
         self.setCentralWidget(central)
-
-        root_layout = QHBoxLayout(central)
-        root_layout.setContentsMargins(0, 0, 0, 0)
-        root_layout.setSpacing(0)
-
+        root = QHBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
         self.sidebar = Sidebar()
-        root_layout.addWidget(self.sidebar)
-
-        content = QWidget()
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(30, 26, 30, 26)
-        content_layout.setSpacing(22)
-
-        self.page_title = QLabel("Dashboard")
+        root.addWidget(self.sidebar)
+        content = QVBoxLayout()
+        content.setContentsMargins(30, 26, 30, 22)
+        content.setSpacing(18)
+        root.addLayout(content, 1)
+        self.page_title = QLabel()
         self.page_title.setObjectName("pageTitle")
-        content_layout.addWidget(self.page_title)
-
+        content.addWidget(self.page_title)
         self.page_stack = QStackedWidget()
-        content_layout.addWidget(self.page_stack, 1)
-
-        root_layout.addWidget(content, 1)
-
-        self.sidebar.page_selected.connect(self.show_page)
-
-        for page_name in Sidebar.PAGES:
-            if page_name == "Dashboard":
-                page = DashboardPage()
-            elif page_name in self.assessment.pages:
-                page = self.assessment.pages[page_name]
-            else:
-                page = PlaceholderPage(page_name)
-
-            self.page_widgets[page_name] = page
+        content.addWidget(self.page_stack)
+        self.assessment = AssessmentPages(service, self)
+        for page in self.assessment.pages.values():
             self.page_stack.addWidget(page)
+        self.sidebar.page_selected.connect(self.show_page)
+        self.sidebar.theme.clicked.connect(self.toggle_theme)
+        self.set_theme(self.settings.value("appearance", "light"))
+        self.sidebar.select_page("Assistant")
 
-    def show_page(self, page_name):
-        page = self.page_widgets.get(page_name)
+    def set_theme(self, mode):
+        self.mode = mode
+        dark = mode == "dark"
+        palette = dict(
+            zip(
+                (
+                    "canvas",
+                    "surface",
+                    "ink",
+                    "muted",
+                    "line",
+                    "wash",
+                    "accent",
+                    "on_accent",
+                    "hover",
+                    "peach",
+                ),
+                (
+                    "#20282b",
+                    "#293438",
+                    "#f2f1e7",
+                    "#beccc9",
+                    "#526365",
+                    "#294940",
+                    "#a1dfbf",
+                    "#183c32",
+                    "#3a514a",
+                    "#ffd2ad",
+                )
+                if dark
+                else (
+                    "#faf9f4",
+                    "#ffffff",
+                    "#183e3a",
+                    "#49615c",
+                    "#cddbd3",
+                    "#dbefe4",
+                    "#216653",
+                    "#ffffff",
+                    "#ecf4ed",
+                    "#995028",
+                ),
+                strict=True,
+            )
+        )
+        sheet = Path(__file__).resolve().parents[1] / "styles" / "aegissys.qss"
+        self.setStyleSheet(Template(sheet.read_text(encoding="utf-8-sig")).substitute(palette))
+        self.sidebar.theme.setText("☀   Light mode" if dark else "☾   Dark mode")
 
-        if page is None:
-            return
+    def toggle_theme(self):
+        self.set_theme("light" if self.mode == "dark" else "dark")
+        self.settings.setValue("appearance", self.mode)
 
-        self.page_title.setText(page_name)
-        self.page_stack.setCurrentWidget(page)
-        if page_name == "Audit Log":
+    def show_page(self, name):
+        self.current_page = name
+        self.page_title.setText(Sidebar.TITLES[name])
+        self.page_stack.setCurrentWidget(self.assessment.pages[name])
+        if name == "Audit Log":
             self.assessment.refresh_audit()
+        elif name == "Reports":
+            self.assessment.refresh_report()
 
     def closeEvent(self, event):
-        if self.assessment.job is not None:
-            self.statusBar().showMessage("Waiting for the current operation to finish.")
+        if self.assessment.job:
+            self.statusBar().showMessage(
+                "Your check is still running. Please close the window after it finishes."
+            )
             event.ignore()
         else:
             super().closeEvent(event)
-
-    def load_theme(self):
-        theme_path = (
-            Path(__file__).resolve().parents[1]
-            / "styles"
-            / "aegissys.qss"
-        )
-
-        if theme_path.exists():
-            self.setStyleSheet(
-                theme_path.read_text(encoding="utf-8")
-            )
-        else:
-            print(f"Warning: Theme file not found: {theme_path}")

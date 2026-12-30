@@ -18,6 +18,7 @@ from .action_policy import REGISTRY, Proposal, plan, validate
 
 
 class State(TypedDict, total=False):
+    mode: str
     proposal: Proposal
     expected_action: str
     expected_parameters: dict
@@ -32,9 +33,12 @@ class State(TypedDict, total=False):
 def check(state: State) -> dict:
     p = state["proposal"]
     errors = validate(p, state["expected_action"], state["expected_parameters"])
+    if state["mode"] == "live" and p["action_id"] != "firewall.enable_profile":
+        errors.append("Only enabling one firewall profile is available on this PC.")
     if errors:
         return {"status": "rejected", "validation_errors": errors}
     review = {
+        "mode": state["mode"],
         **p,
         **asdict(REGISTRY[p["action_id"]]),
         "reason": state["reason"],
@@ -89,7 +93,9 @@ class ApprovalWorkflow:
         self._graph = graph.compile(checkpointer=InMemorySaver())
         self._lock = Lock()
 
-    def propose(self, report: dict, finding_id: str) -> dict:
+    def propose(self, report: dict, finding_id: str, *, live=False) -> dict:
+        if live and report.get("origin") != "Live Windows assessment":
+            raise ValueError("A live Windows check is required.")
         action, parameters, evidence_id = plan(report, finding_id)
         proposal = Proposal(
             id=str(uuid4()),
@@ -104,6 +110,7 @@ class ApprovalWorkflow:
         with self._lock, tracing_context(enabled=False):
             self._graph.invoke(
                 {
+                    "mode": "live" if live else "simulation",
                     "proposal": proposal,
                     "expected_action": action,
                     "expected_parameters": parameters,

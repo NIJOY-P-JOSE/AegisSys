@@ -1,74 +1,51 @@
-from PySide6.QtCore import Signal, Qt
-from PySide6.QtWidgets import (
-    QFrame,
-    QLabel,
-    QPushButton,
-    QVBoxLayout,
-)
+from typing import ClassVar
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
 
 class Sidebar(QFrame):
     page_selected = Signal(str)
-
-    PAGES = [
-        "Dashboard",
-        "Assistant",
-        "Security Assessment",
-        "Findings",
-        "Remediation Center",
-        "Action Approval",
-        "Audit Log",
-        "Reports",
-        "System Information",
-        "AI Status",
-        "Settings",
-    ]
+    TITLES: ClassVar[dict[str, str]] = {
+        "Assistant": "Ask Aegis",
+        "Security Assessment": "Checkup",
+        "Findings": "My results",
+        "Action Approval": "Preview a change",
+        "Reports": "My report",
+        "Audit Log": "Activity",
+    }
 
     def __init__(self):
         super().__init__()
         self.setObjectName("sidebar")
-        self.setFixedWidth(235)
-
-        self.buttons = {}
-        self.setup_ui()
-
-    def setup_ui(self):
+        self.setFixedWidth(180)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 24, 18, 20)
+        layout.setContentsMargins(14, 30, 14, 20)
         layout.setSpacing(8)
-
-        logo = QLabel("AEGISSYS")
-        logo.setObjectName("logo")
-        layout.addWidget(logo)
-
-        subtitle = QLabel("LOCAL SECURITY PLATFORM")
-        subtitle.setObjectName("muted")
-        layout.addWidget(subtitle)
-
-        layout.addSpacing(22)
-
-        for page_name in self.PAGES:
-            button = QPushButton(page_name)
-            button.setObjectName("navButton")
+        brand = QLabel("◈  AegisSys")
+        brand.setObjectName("logo")
+        layout.addWidget(brand)
+        layout.addSpacing(30)
+        self.buttons = {}
+        for page, icon in (
+            ("Assistant", "✧"),
+            ("Security Assessment", "⌂"),
+            ("Findings", "◎"),
+            ("Reports", "▤"),
+            ("Audit Log", "◷"),
+        ):
+            button = QPushButton(f"{icon}    {self.TITLES[page]}")
+            button.setAccessibleName(self.TITLES[page])
+            button.setObjectName("nav")
             button.setCheckable(True)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(
-                lambda checked=False, name=page_name: self.select_page(name)
-            )
-
-            self.buttons[page_name] = button
+            button.clicked.connect(lambda checked=False, key=page: self.select_page(key))
             layout.addWidget(button)
-
+            self.buttons[page] = button
         layout.addStretch()
+        self.theme = QPushButton()
+        layout.addWidget(self.theme)
 
-        status = QLabel("●  SYSTEM READY")
-        status.setObjectName("status")
-        layout.addWidget(status)
-
-        self.select_page("Dashboard")
-
-    def select_page(self, page_name):
+    def select_page(self, page):
         for name, button in self.buttons.items():
-            button.setChecked(name == page_name)
-
-        self.page_selected.emit(page_name)
+            button.setChecked(name == ("Findings" if page == "Action Approval" else page))
+        self.page_selected.emit(page)
